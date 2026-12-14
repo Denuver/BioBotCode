@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "biobot",
+  "version": "1.0.0",
+  "name": "BioBot",
+  "description": "",
+  "authors": ["Denuver"],
+  "contact": {
+    "homepage": "https://github.com/Denuver",
+    "sources": "https://github.com/Denuver"
+  },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/biobot/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-datagen": [
+      "com.furry.imagearmor.biobot.client.BiobotDataGenerator"
+    ],
+    "client": [
+      "com.furry.imagearmor.biobot.client.BiobotClient"
+    ],
+    "main": [
+      "com.furry.imagearmor.biobot.Biobot"
+    ]
+  },
+  "mixins": [
+    "biobot.mixins.json",
+    {
+      "config": "biobot.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.2",
+    "fabric-api": "*",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  },
+  "suggests": {
+    "baritone": "*"
+  }
+}

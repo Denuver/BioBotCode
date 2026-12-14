@@ -1,0 +1,20 @@
+BioBot / BotLink
+Copyright (c) 2026 Denuver (https://github.com/Denuver)
+All rights reserved.
+
+You may download and use this software for personal, non-commercial purposes.
+
+Without prior written permission from the author, you may NOT:
+  - copy, republish or redistribute this software or any part of its source code,
+    in original or modified form (including re-uploading to other sites or launchers);
+  - sell it or include it in paid products or services;
+  - remove or alter the author's name, this license or the links to the author;
+  - present this software or its code as your own work.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE AUTHOR IS NOT LIABLE
+FOR ANY DAMAGES ARISING FROM ITS USE.
+
+Author: Denuver - https://github.com/Denuver
+
+Ru: Автор - Denuver. Все права защищены. Запрещено копировать, распространять,
+продавать, выдавать за свой и убирать упоминание автора без письменного разрешения.

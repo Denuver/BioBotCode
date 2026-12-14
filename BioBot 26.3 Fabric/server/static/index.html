@@ -1,0 +1,647 @@
+<!doctype html>
+<!--
+  BotLink panel - Copyright (c) 2026 Denuver (https://github.com/Denuver)
+  All rights reserved. Copying, redistributing or passing this code off as your own is prohibited. See LICENSE.txt.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>BotLink</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0e1014; --panel:#161920; --panel2:#1c2029; --line:#262b36; --text:#e6e8ee; --dim:#8a92a3; --acc:#5b8cff; --ok:#3ecf8e; --bad:#ff5b6e; --warn:#ffb454; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif; }
+  body { display:flex; flex-direction:column; }
+  a { color:var(--acc); text-decoration:none; } a:hover { text-decoration:underline; }
+  button, select { background:#222836; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
+  button:hover, select:hover { background:#2a3144; }
+  button.acc { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.danger { background:var(--bad); border-color:var(--bad); color:#fff; font-weight:700; }
+  button.mini { padding:2px 7px; font-size:12px; border-radius:6px; }
+  button.on { border-color:var(--acc); background:#26335a; }
+  input[type=text], input[type=number], textarea { background:#0b0d11; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; min-width:0; }
+  input:focus, textarea:focus { outline:1px solid var(--acc); }
+  label.chk { display:inline-flex; gap:6px; align-items:center; color:var(--dim); cursor:pointer; user-select:none; }
+
+  #top { height:46px; flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .brand { font-weight:800; letter-spacing:.02em; font-size:16px; }
+  .brand small { color:var(--dim); font-weight:500; margin-left:6px; }
+  .pill { padding:2px 9px; border-radius:99px; font-size:12px; background:#2a2030; color:var(--bad); }
+  .pill.ok { background:#16302a; color:var(--ok); }
+  .grow { flex:1; }
+  #app { flex:1; min-height:0; display:grid; grid-template-columns:290px minmax(0,1fr) 500px; }
+  .col { display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--line); min-width:0; }
+  .col:last-child { border-right:0; }
+  .hd { padding:8px 12px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); border-bottom:1px solid var(--line); display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .hd .grow { min-width:4px; }
+  #foot { flex:0 0 auto; height:28px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; color:var(--dim); border-top:1px solid var(--line); background:var(--panel); }
+
+  /* bots */
+  #bots { overflow:auto; padding:8px; display:flex; flex-direction:column; gap:7px; flex:0 1 auto; max-height:52%; }
+  .bot { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:8px 10px; cursor:pointer; position:relative; }
+  .bot:hover { background:var(--panel2); }
+  .bot.sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+  .bot.off { opacity:.45; }
+  .bn { display:flex; align-items:center; gap:6px; }
+  .tag { font-size:11px; color:var(--dim); background:#0b0d11; border:1px solid var(--line); border-radius:6px; padding:0 6px; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; flex:0 0 auto; }
+  .bars { display:flex; gap:6px; margin:6px 0 3px; }
+  .bar { flex:1; height:14px; background:#0b0d11; border-radius:5px; position:relative; overflow:hidden; border:1px solid var(--line); }
+  .bar i { position:absolute; inset:0 auto 0 0; }
+  .bar.hp i { background:#c0394b; } .bar.fd i { background:#b8842c; }
+  .bar span { position:absolute; inset:0; font-size:10px; text-align:center; line-height:13px; text-shadow:0 0 3px #000; }
+  .bs { color:var(--dim); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .key { position:absolute; right:8px; bottom:6px; font-size:10px; color:#556; }
+  #empty { color:var(--dim); padding:16px 12px; font-size:13px; }
+
+  /* chat */
+  #chat { flex:1; overflow:auto; padding:8px 10px; font-size:12px; color:var(--dim); min-height:60px; }
+  #chat div { margin-bottom:3px; word-break:break-word; }
+  #chat .tm { color:#555d6e; margin-right:4px; }
+  #chat b { color:var(--text); }
+  #chat .out { color:#8fb0ff; } #chat .sys { color:var(--warn); }
+
+  /* center */
+  #cmdbox { padding:10px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
+  #presets { display:flex; flex-wrap:wrap; gap:6px; }
+  #presets button { font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  #presets button.b { border-color:#2f4a86; } #presets button.s { border-color:#2d6b52; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .row > input[type=text] { flex:1; }
+  #cmd { flex:1; }
+  .qa { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:8px; }
+  .qa > div { display:flex; gap:6px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 8px; }
+  .qa b { font-size:12px; color:var(--dim); min-width:62px; }
+  .qa input[type=text] { flex:1; width:0; padding:5px 8px; }
+  .qa input[type=number] { width:70px; padding:5px 6px; }
+  #videos { flex:1; overflow:auto; padding:10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:10px; align-content:start; }
+  .card { border:1px solid var(--line); background:var(--panel); border-radius:10px; overflow:hidden; }
+  .card.sel { border-color:var(--acc); }
+  .card.big { grid-column:1/-1; }
+  .card .h { padding:6px 10px; display:flex; gap:8px; align-items:center; font-weight:600; cursor:pointer; }
+  .card .h .st { color:var(--dim); font-weight:400; font-size:12px; margin-left:auto; }
+  .card .v { position:relative; background:#000; }
+  .card img { width:100%; display:block; aspect-ratio:16/9; object-fit:contain; background:#000; }
+  .card.big img { max-height:62vh; }
+  .card .ns { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#000b; color:var(--dim); }
+  .card.nosig .ns { display:flex; }
+  .card .fps { position:absolute; right:6px; top:6px; font-size:11px; background:#000a; padding:1px 6px; border-radius:6px; }
+  .card .f { padding:6px; display:flex; gap:6px; }
+  .card .f input { flex:1; width:0; }
+
+  /* map */
+  #mapwrap { position:relative; flex:1; min-height:0; }
+  canvas#map { width:100%; height:100%; display:block; background:#0a0b0e; cursor:crosshair; }
+  #coords { position:absolute; left:8px; bottom:8px; background:#000a; padding:3px 8px; border-radius:6px; font-size:12px; }
+  #mapbtns { position:absolute; right:8px; top:8px; display:flex; gap:6px; }
+  #maphint { position:absolute; left:8px; top:8px; background:#000a; padding:2px 8px; border-radius:6px; font-size:11px; color:var(--dim); }
+
+  /* modal / toast */
+  .modal { position:fixed; inset:0; background:#000d; display:none; align-items:center; justify-content:center; z-index:20; }
+  .modal.show { display:flex; }
+  .dlg { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; width:min(560px,94vw); max-height:92vh; overflow:auto; display:flex; flex-direction:column; gap:12px; }
+  .dlg h2 { margin:0; font-size:17px; }
+  .dlg textarea { width:100%; height:170px; font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  #zoomimg { max-width:96vw; max-height:96vh; }
+  #toasts { position:fixed; right:14px; bottom:42px; display:flex; flex-direction:column; gap:8px; z-index:30; }
+  .toast { background:var(--panel2); border:1px solid var(--line); border-left:4px solid var(--acc); padding:8px 12px; border-radius:8px; box-shadow:0 6px 20px #0008; }
+  .toast.ok { border-left-color:var(--ok); } .toast.bad { border-left-color:var(--bad); } .toast.warn { border-left-color:var(--warn); }
+
+  @media (max-width:1250px){ #app{ grid-template-columns:260px minmax(0,1fr); } .col.r{ display:none; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand">BotLink<small>by <a href="https://github.com/Denuver" target="_blank" rel="noopener">Denuver</a></small></div>
+  <span id="conn" class="pill"></span>
+  <div class="grow"></div>
+  <button id="btnPanic" class="danger" data-i18n="stopAll" data-i18n-title="stopAllHint"></button>
+  <select id="lang" title="Language / Язык"><option value="ru">Русский</option><option value="en">English</option></select>
+  <button id="btnSettings" data-i18n-title="settings">⚙</button>
+</header>
+
+<div id="app">
+  <aside class="col">
+    <div class="hd"><span data-i18n="bots"></span><span class="grow"></span>
+      <button class="mini" id="selAll" data-i18n="all"></button>
+      <button class="mini" id="selNone" data-i18n="none"></button>
+      <button class="mini" id="selInv" data-i18n="invert"></button></div>
+    <div id="bots"></div>
+    <div class="hd"><span data-i18n="chat"></span><span class="grow"></span>
+      <select id="chatFilter" class="mini"></select>
+      <button class="mini" id="chatClear" data-i18n="clear"></button></div>
+    <div id="chat"></div>
+  </aside>
+
+  <section class="col">
+    <div id="cmdbox">
+      <div class="row"><b id="selInfo" style="color:var(--dim);font-weight:500"></b></div>
+      <div id="presets"></div>
+      <div class="qa">
+        <div><b data-i18n="mine"></b><input type="text" id="qMine" list="blocks" data-i18n-ph="block"><button class="mini acc" id="goMine">▶</button></div>
+        <div><b data-i18n="goto"></b><input type="number" id="qX" placeholder="X"><input type="number" id="qZ" placeholder="Z"><button class="mini" id="fromMarker" data-i18n="fromMarker"></button><button class="mini acc" id="goGoto">▶</button></div>
+        <div><b data-i18n="follow"></b><input type="text" id="qFollow" data-i18n-ph="player"><button class="mini acc" id="goFollow">▶</button></div>
+        <div><b data-i18n="tpa"></b><input type="text" id="qTpa" data-i18n-ph="player"><button class="mini acc" id="goTpa">▶</button></div>
+      </div>
+      <div class="row">
+        <input type="text" id="cmd" data-i18n-ph="cmdPh" autocomplete="off">
+        <button class="acc" id="send" data-i18n="send"></button>
+      </div>
+      <div class="row" style="color:var(--dim);font-size:12px">
+        <span data-i18n="stagger"></span><input type="number" id="stagger" min="0" step="100" style="width:80px;padding:3px 6px">
+        <span class="grow"></span><span data-i18n="hotkeys"></span>
+      </div>
+    </div>
+    <div class="hd"><span data-i18n="videos"></span><span class="grow"></span>
+      <button class="mini" id="layGrid" data-i18n="layoutGrid"></button>
+      <button class="mini" id="layFocus" data-i18n="layoutFocus"></button>
+      <label class="chk"><input type="checkbox" id="onlySel"><span data-i18n="onlySel"></span></label></div>
+    <div id="videos"></div>
+  </section>
+
+  <aside class="col r">
+    <div class="hd"><span data-i18n="map"></span><span id="dimlabel" style="color:var(--text);text-transform:none"></span><span class="grow"></span>
+      <label class="chk"><input type="checkbox" id="optTrails"><span data-i18n="trails"></span></label>
+      <label class="chk"><input type="checkbox" id="optNames"><span data-i18n="names"></span></label></div>
+    <div id="mapwrap">
+      <canvas id="map"></canvas>
+      <div id="maphint" data-i18n="mapHint"></div>
+      <div id="mapbtns"><button id="follow" data-i18n="followBtn"></button><button id="clearMarker" data-i18n="clearMarker"></button><button id="zin">+</button><button id="zout">−</button></div>
+      <div id="coords"></div>
+    </div>
+  </aside>
+</div>
+
+<footer id="foot">
+  <span>BotLink — <span data-i18n="createdBy"></span> <a href="https://github.com/Denuver" target="_blank" rel="noopener"><b>Denuver</b></a></span>
+  <span>·</span><a href="https://github.com/Denuver" target="_blank" rel="noopener">github.com/Denuver</a>
+  <span>·</span><span>© 2026 <span data-i18n="rights"></span></span>
+</footer>
+
+<datalist id="blocks">
+  <option value="diamond_ore"><option value="deepslate_diamond_ore"><option value="iron_ore"><option value="deepslate_iron_ore"><option value="gold_ore"><option value="coal_ore"><option value="copper_ore"><option value="redstone_ore"><option value="lapis_ore"><option value="emerald_ore"><option value="ancient_debris"><option value="nether_quartz_ore"><option value="stone"><option value="cobblestone"><option value="oak_log"><option value="sand">
+</datalist>
+
+<div class="modal" id="zoomModal"><img id="zoomimg" alt=""></div>
+<div class="modal" id="setModal">
+  <div class="dlg">
+    <h2 data-i18n="settings"></h2>
+    <div class="row"><b data-i18n="language"></b>
+      <select id="setLang"><option value="ru">Русский</option><option value="en">English</option></select></div>
+    <div><b data-i18n="presetsEdit"></b><div style="color:var(--dim);font-size:12px;margin:3px 0 6px" data-i18n="presetsHelp"></div>
+      <textarea id="setPresets" spellcheck="false"></textarea></div>
+    <div class="row">
+      <button class="acc" id="setSave" data-i18n="save"></button>
+      <button id="setReset" data-i18n="resetBtns"></button>
+      <button id="setToken" data-i18n="changeToken"></button>
+      <span class="grow"></span>
+      <button id="setClose" data-i18n="close"></button>
+    </div>
+    <div style="color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-top:10px">
+      BotLink — <span data-i18n="createdBy"></span> <a href="https://github.com/Denuver" target="_blank" rel="noopener">Denuver</a> ·
+      <a href="https://github.com/Denuver" target="_blank" rel="noopener">GitHub</a> · © 2026 <span data-i18n="rights"></span>
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script>
+/* ============================ i18n ============================ */
+const T = {
+  ru: {
+    connected:'Подключено', disconnected:'Нет связи с сервером', stopAll:'⛔ СТОП всем', stopAllHint:'Отправить #stop всем ботам онлайн',
+    bots:'Боты', all:'Все', none:'Никто', invert:'Инверсия', sel:'Выбрано: {n}', noBots:'Ботов пока нет. Запусти клиент Minecraft с модом и зайди в мир.',
+    offline:'офлайн', chat:'Чат и журнал', allBots:'Все боты', clear:'Очистить',
+    cmdPh:'/команда, #baritone или текст в чат — Enter.  Несколько: через ; или с новой строки, @wait 2000 — пауза, {name} — ник бота',
+    send:'Отправить', stagger:'Задержка между ботами, мс:', hotkeys:'Alt+1…9 — выбрать бота · Alt+A — всех · ↑/↓ — история',
+    mine:'Копать', block:'блок', goto:'Идти', fromMarker:'метка', follow:'Следовать', player:'ник игрока', tpa:'/tpa к игроку',
+    videos:'Первое лицо', layoutGrid:'Сетка', layoutFocus:'Фокус', onlySel:'Только выбранные', noSignal:'Нет сигнала', fullscreen:'На весь экран', focusHint:'Фокус',
+    map:'Карта', followBtn:'Следить', trails:'Следы', names:'Имена', clearMarker:'Убрать метку', mapHint:'Клик — метка · ПКМ — убрать · колесо — зум',
+    settings:'Настройки', language:'Язык', presetsEdit:'Кнопки команд', presetsHelp:'По одной на строку. Можно несколько действий через ; (например: /rtp;@wait 3000;#mine diamond_ore)',
+    save:'Сохранить', resetBtns:'Сбросить кнопки', close:'Закрыть', changeToken:'Сменить токен',
+    createdBy:'создатель', rights:'Все права защищены',
+    botJoin:'{n} подключился', botLeave:'{n} отключился', noTargets:'Выбери хотя бы одного бота (клик по карточке)', notSent:'Не доставлено: бот офлайн',
+    addBtn:'Новая кнопка (команда):', delBtn:'Удалить кнопку «{p}»?', addTitle:'Добавить кнопку (ПКМ по кнопке — удалить)',
+    tokenPrompt:'Токен (из --token сервера):', saved:'Сохранено', cmdTo:'→ {t}', perBot:'команда только ему', zoomHint:'На весь экран', focusBot:'Фокус на этом боте',
+    noPos:'—'
+  },
+  en: {
+    connected:'Connected', disconnected:'Disconnected from server', stopAll:'⛔ STOP all', stopAllHint:'Send #stop to every online bot',
+    bots:'Bots', all:'All', none:'None', invert:'Invert', sel:'Selected: {n}', noBots:'No bots yet. Start a Minecraft client with the mod and join a world.',
+    offline:'offline', chat:'Chat & log', allBots:'All bots', clear:'Clear',
+    cmdPh:'/command, #baritone or chat text — Enter.  Multiple: separate with ; or newline, @wait 2000 = pause, {name} = bot name',
+    send:'Send', stagger:'Delay between bots, ms:', hotkeys:'Alt+1…9 select bot · Alt+A all · ↑/↓ history',
+    mine:'Mine', block:'block', goto:'Go to', fromMarker:'marker', follow:'Follow', player:'player name', tpa:'/tpa to player',
+    videos:'First person', layoutGrid:'Grid', layoutFocus:'Focus', onlySel:'Selected only', noSignal:'No signal', fullscreen:'Fullscreen', focusHint:'Focus',
+    map:'Map', followBtn:'Follow', trails:'Trails', names:'Names', clearMarker:'Clear marker', mapHint:'Click = marker · right-click = clear · wheel = zoom',
+    settings:'Settings', language:'Language', presetsEdit:'Command buttons', presetsHelp:'One per line. Several actions with ; (e.g. /rtp;@wait 3000;#mine diamond_ore)',
+    save:'Save', resetBtns:'Reset buttons', close:'Close', changeToken:'Change token',
+    createdBy:'created by', rights:'All rights reserved',
+    botJoin:'{n} connected', botLeave:'{n} disconnected', noTargets:'Select at least one bot (click its card)', notSent:'Not delivered: bot is offline',
+    addBtn:'New button (command):', delBtn:'Delete button "{p}"?', addTitle:'Add a button (right-click a button to delete)',
+    tokenPrompt:'Token (the server\'s --token):', saved:'Saved', cmdTo:'→ {t}', perBot:'command for this bot only', zoomHint:'Fullscreen', focusBot:'Focus on this bot',
+    noPos:'—'
+  }
+};
+
+/* ============================ state ============================ */
+const DEF_PRESETS = ['/rtp','#mine diamond_ore','#mine iron_ore','#mine ancient_debris','#stop','#pause','#resume','/tpa ZXC_verity','/tpaccept','#follow players'];
+function LS(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }
+const S = Object.assign({ lang:(navigator.language||'').startsWith('ru')?'ru':'en', stagger:0, trails:true, names:true, onlySel:false, layout:'grid', presets:null }, LS('bl_settings', {}));
+if (!S.presets) S.presets = LS('bl_presets', null) || DEF_PRESETS.slice();
+function saveS(){ localStorage.setItem('bl_settings', JSON.stringify(S)); }
+function t(k, v){ let s = (T[S.lang] && T[S.lang][k]) || T.en[k] || k; if (v) for (const x in v) s = s.replaceAll('{'+x+'}', v[x]); return s; }
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let token = new URLSearchParams(location.search).get('token') || localStorage.getItem('bl_token');
+function askToken(){ token = prompt(t('tokenPrompt')) || ''; localStorage.setItem('bl_token', token); }
+if (!token) askToken();
+
+const bots = new Map();         // name -> {status, online, color, imgUrl, frames, fps, lastFrame, trail}
+const selected = new Set();
+const tiles = new Map();        // dim -> Map("cx,cz" -> canvas)
+const chatLog = [];
+const history = []; let histIdx = -1;
+let ws, everOpened = false, focusName = null, zoomName = null, marker = null;
+
+function colorOf(name){ let h=0; for (const c of name) h=(h*31+c.charCodeAt(0))%360; return `hsl(${h} 80% 62%)`; }
+function getBot(n){ if(!bots.has(n)) bots.set(n,{status:{},online:false,color:colorOf(n),imgUrl:null,frames:0,fps:0,lastFrame:0,trail:[]}); return bots.get(n); }
+const onlineNames = () => [...bots.entries()].filter(([_,b])=>b.online).map(([n])=>n).sort();
+const shortDim = d => (d||'').replace('minecraft:','');
+
+/* ============================ i18n apply ============================ */
+function applyI18n(){
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-title]').forEach(e => e.title = t(e.dataset.i18nTitle));
+  $('#lang').value = S.lang; $('#setLang').value = S.lang;
+  $('#btnSettings').textContent = '⚙';
+  updateConn(); renderBots(); renderPresets(); renderVideos(); renderChat(); renderFilter();
+}
+
+/* ============================ websocket ============================ */
+function updateConn(){
+  const ok = ws && ws.readyState === 1;
+  const el = $('#conn'); el.className = 'pill' + (ok?' ok':''); el.textContent = ok ? t('connected') : t('disconnected');
+  document.title = 'BotLink ' + (ok ? '✓' : '✗');
+}
+function wsSend(o){ if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function sendWatch(){ wsSend({type:'watch', names: S.onlySel ? [...selected] : null}); }
+
+function connect(){
+  const proto = location.protocol==='https:' ? 'wss':'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/ui?token=${encodeURIComponent(token)}`);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { everOpened = true; updateConn(); sendWatch(); };
+  ws.onclose = () => {
+    bots.forEach(b => b.online = false); updateConn(); renderBots(); renderVideos();
+    if (!everOpened) askToken();
+    everOpened = false; setTimeout(connect, 2000);
+  };
+  ws.onmessage = ev => {
+    if (ev.data instanceof ArrayBuffer) return onFrame(ev.data);
+    const m = JSON.parse(ev.data);
+    switch (m.type) {
+      case 'hello': bots.forEach(b=>b.online=false); m.bots.forEach(x=>{const b=getBot(x.name); b.online=true; b.status=x.status||{};}); renderBots(); renderVideos(); renderFilter(); break;
+      case 'bot_join': getBot(m.name).online=true; toast(t('botJoin',{n:m.name}),'ok'); addLog('sys','•',t('botJoin',{n:m.name})); renderBots(); renderVideos(); renderFilter(); break;
+      case 'bot_leave': getBot(m.name).online=false; toast(t('botLeave',{n:m.name}),'warn'); addLog('sys','•',t('botLeave',{n:m.name})); renderBots(); renderVideos(); break;
+      case 'status': onStatus(m); break;
+      case 'map': onMap(m); break;
+      case 'chat': addLog('chat', m.name, m.text); break;
+      case 'cmd_ack': if (!(m.sent||[]).length) toast(t('notSent'),'bad'); break;
+    }
+  };
+}
+
+function onStatus(m){
+  const b = getBot(m.name); b.online = true;
+  const prev = b.status; b.status = m;
+  if (prev.dim !== m.dim) b.trail = [];
+  const last = b.trail[b.trail.length-1];
+  if (!last || Math.hypot(last[0]-m.x, last[1]-m.z) > 1.5) { b.trail.push([m.x, m.z]); if (b.trail.length > 400) b.trail.shift(); }
+  scheduleBots();
+}
+function onFrame(buf){
+  const u8 = new Uint8Array(buf), nl = u8[0];
+  const name = new TextDecoder().decode(u8.slice(1,1+nl));
+  const url = URL.createObjectURL(new Blob([u8.slice(1+nl)], {type:'image/jpeg'}));
+  const b = getBot(name);
+  b.frames++; b.lastFrame = Date.now();
+  document.querySelectorAll(`[data-img="${CSS.escape(name)}"]`).forEach(i => i.src = url);
+  if (zoomName === name) $('#zoomimg').src = url;
+  if (b.imgUrl) setTimeout(u => URL.revokeObjectURL(u), 1500, b.imgUrl);
+  b.imgUrl = url;
+}
+setInterval(() => {
+  const now = Date.now();
+  bots.forEach((b,n) => {
+    b.fps = b.frames; b.frames = 0;
+    const card = document.querySelector(`.card[data-name="${CSS.escape(n)}"]`);
+    if (card) {
+      card.classList.toggle('nosig', now - b.lastFrame > 3500);
+      const f = card.querySelector('.fps'); if (f) f.textContent = b.fps + ' fps';
+    }
+  });
+}, 1000);
+
+/* ============================ bots list ============================ */
+let botsQueued = false;
+function scheduleBots(){ if (botsQueued) return; botsQueued = true; requestAnimationFrame(() => { botsQueued = false; renderBots(); updateCards(); }); }
+function renderBots(){
+  const box = $('#bots'); box.innerHTML = '';
+  const names = [...bots.keys()].sort();
+  if (!names.length) { box.innerHTML = `<div id="empty">${esc(t('noBots'))}</div>`; }
+  names.forEach((name, idx) => {
+    const b = bots.get(name), s = b.status || {};
+    const d = document.createElement('div');
+    d.className = 'bot' + (selected.has(name)?' sel':'') + (b.online?'':' off');
+    d.dataset.name = name;
+    const has = s.x !== undefined;
+    const hp = Math.max(0, Math.min(20, s.hp || 0)), fd = Math.max(0, Math.min(20, s.food || 0));
+    d.innerHTML = `<div class="bn"><span class="dot" style="background:${b.online?b.color:'#555'}"></span><b>${esc(name)}</b>
+        ${b.online && s.dim ? `<span class="tag">${esc(shortDim(s.dim))}</span>` : `<span class="tag">${esc(t('offline'))}</span>`}
+        <span class="grow"></span><button class="mini" data-act="focus" title="${esc(t('focusBot'))}">◎</button></div>
+      ${has && b.online ? `<div class="bars"><div class="bar hp"><i style="width:${hp*5}%"></i><span>❤ ${hp.toFixed(0)}</span></div><div class="bar fd"><i style="width:${fd*5}%"></i><span>🍗 ${fd}</span></div></div>
+      <div class="bs">${s.x.toFixed(0)} ${s.y.toFixed(0)} ${s.z.toFixed(0)} · ${esc(s.item||'—')}</div>
+      <div class="bs">${esc(s.server||'')}</div>` : ''}
+      ${idx < 9 ? `<span class="key">Alt+${idx+1}</span>` : ''}`;
+    box.appendChild(d);
+  });
+  $('#selInfo').textContent = t('sel',{n:selected.size}) + (selected.size ? ' (' + [...selected].join(', ') + ')' : '');
+}
+function updateCards(){
+  bots.forEach((b,n) => {
+    const st = document.querySelector(`.card[data-name="${CSS.escape(n)}"] .st`);
+    const s = b.status;
+    if (st) st.textContent = s.x !== undefined ? `${s.x.toFixed(0)} ${s.y.toFixed(0)} ${s.z.toFixed(0)}` : '';
+  });
+}
+$('#bots').addEventListener('click', e => {
+  const card = e.target.closest('.bot'); if (!card) return;
+  const n = card.dataset.name;
+  if (e.target.closest('[data-act="focus"]')) { setFocus(n); return; }
+  toggle(n);
+});
+$('#bots').addEventListener('dblclick', e => { const c = e.target.closest('.bot'); if (c) setFocus(c.dataset.name); });
+function toggle(n){ selected.has(n) ? selected.delete(n) : selected.add(n); afterSel(); }
+function afterSel(){ renderBots(); renderVideos(); sendWatch(); }
+function setFocus(n){ focusName = n; view.followName = n; view.follow = true; S.layout='focus'; saveS(); renderVideos(); updateLayBtns(); }
+$('#selAll').onclick = () => { onlineNames().forEach(n=>selected.add(n)); afterSel(); };
+$('#selNone').onclick = () => { selected.clear(); afterSel(); };
+$('#selInv').onclick = () => { onlineNames().forEach(n=> selected.has(n)?selected.delete(n):selected.add(n)); afterSel(); };
+
+/* ============================ chat / log ============================ */
+const nowStr = () => new Date().toTimeString().slice(0,8);
+function addLog(type, who, text){
+  chatLog.push({type, who, text, time: nowStr()}); if (chatLog.length > 600) chatLog.shift();
+  renderChat(true);
+}
+function renderFilter(){
+  const sel = $('#chatFilter'), cur = sel.value;
+  sel.innerHTML = `<option value="">${esc(t('allBots'))}</option>` + [...bots.keys()].sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  sel.value = [...sel.options].some(o=>o.value===cur) ? cur : '';
+}
+function renderChat(keepBottom){
+  const box = $('#chat'), f = $('#chatFilter').value;
+  const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  box.innerHTML = '';
+  chatLog.filter(l => !f || l.who === f || l.type !== 'chat').slice(-300).forEach(l => {
+    const d = document.createElement('div'); if (l.type==='out') d.className='out'; if (l.type==='sys') d.className='sys';
+    d.innerHTML = `<span class="tm">${l.time}</span><b>${esc(l.who)}</b> ${esc(l.text)}`;
+    box.appendChild(d);
+  });
+  if (!keepBottom || stick) box.scrollTop = box.scrollHeight;
+}
+$('#chatFilter').onchange = () => renderChat();
+$('#chatClear').onclick = () => { chatLog.length = 0; renderChat(); };
+
+/* ============================ commands ============================ */
+function renderPresets(){
+  const box = $('#presets'); box.innerHTML = '';
+  S.presets.forEach((p, i) => {
+    const b = document.createElement('button'); b.textContent = p;
+    b.className = p.startsWith('#') ? 'b' : p.startsWith('/') ? 's' : '';
+    b.onclick = () => sendCmd(p);
+    b.oncontextmenu = e => { e.preventDefault(); if (confirm(t('delBtn',{p}))) { S.presets.splice(i,1); saveS(); renderPresets(); } };
+    box.appendChild(b);
+  });
+  const add = document.createElement('button'); add.textContent = '＋'; add.title = t('addTitle');
+  add.onclick = () => { const v = prompt(t('addBtn')); if (v && v.trim()) { S.presets.push(v.trim()); saveS(); renderPresets(); } };
+  box.appendChild(add);
+}
+
+function parseScript(text){
+  const out = [];
+  text.split(/\n|;/).map(s => s.trim()).filter(Boolean).forEach(line => {
+    const w = line.match(/^@wait\s+(\d+(?:\.\d+)?)\s*(ms|s)?$/i);
+    if (w) out.push({wait: parseFloat(w[1]) * ((w[2]||'ms').toLowerCase()==='s' ? 1000 : 1)});
+    else out.push({cmd: line});
+  });
+  return out;
+}
+function fill(cmd, name){
+  return cmd.replaceAll('{name}', name).replaceAll('{x}', marker ? Math.round(marker.x) : '').replaceAll('{z}', marker ? Math.round(marker.z) : '');
+}
+async function sendCmd(text, targets){
+  text = (text || '').trim(); if (!text) return;
+  targets = targets || [...selected];
+  targets = targets.filter(n => bots.has(n));
+  if (!targets.length) { toast(t('noTargets'),'warn'); return; }
+  if (history[0] !== text) { history.unshift(text); if (history.length > 60) history.pop(); }
+  histIdx = -1;
+  for (const step of parseScript(text)) {
+    if (step.wait) { await sleep(step.wait); continue; }
+    for (let i = 0; i < targets.length; i++) {
+      const c = fill(step.cmd, targets[i]);
+      wsSend({type:'cmd', targets:[targets[i]], text:c});
+      addLog('out', t('cmdTo',{t:targets[i]}), c);
+      if (S.stagger > 0 && i < targets.length-1) await sleep(S.stagger);
+    }
+  }
+}
+function doSend(){ const v = $('#cmd').value; if (v.trim()) { sendCmd(v); $('#cmd').value = ''; } }
+$('#send').onclick = doSend;
+$('#cmd').onkeydown = e => {
+  if (e.key === 'Enter') doSend();
+  else if (e.key === 'ArrowUp' && history.length) { e.preventDefault(); histIdx = Math.min(history.length-1, histIdx+1); $('#cmd').value = history[histIdx]; }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); histIdx = Math.max(-1, histIdx-1); $('#cmd').value = histIdx<0 ? '' : history[histIdx]; }
+};
+$('#btnPanic').onclick = () => { const n = onlineNames(); if (!n.length) { toast(t('noTargets'),'warn'); return; } n.forEach(x => wsSend({type:'cmd', targets:[x], text:'#stop'})); addLog('out', t('cmdTo',{t:'*'}), '#stop'); };
+
+/* quick actions */
+const enterSend = (inp, fn) => inp.addEventListener('keydown', e => { if (e.key==='Enter') fn(); });
+function qMine(){ const v=$('#qMine').value.trim(); if (v) sendCmd('#mine '+v); }
+function qGoto(){ const x=$('#qX').value, z=$('#qZ').value; if (x!==''&&z!=='') sendCmd(`#goto ${x} ${z}`); }
+function qFollow(){ const v=$('#qFollow').value.trim(); if (v) sendCmd('#follow player '+v); }
+function qTpa(){ const v=$('#qTpa').value.trim(); if (v) sendCmd('/tpa '+v); }
+$('#goMine').onclick = qMine; $('#goGoto').onclick = qGoto; $('#goFollow').onclick = qFollow; $('#goTpa').onclick = qTpa;
+enterSend($('#qMine'), qMine); enterSend($('#qX'), qGoto); enterSend($('#qZ'), qGoto); enterSend($('#qFollow'), qFollow); enterSend($('#qTpa'), qTpa);
+$('#fromMarker').onclick = () => { if (marker) { $('#qX').value = Math.round(marker.x); $('#qZ').value = Math.round(marker.z); } };
+$('#stagger').onchange = e => { S.stagger = Math.max(0, parseInt(e.target.value)||0); saveS(); };
+
+/* hotkeys */
+window.addEventListener('keydown', e => {
+  if (!e.altKey) return;
+  const names = [...bots.keys()].sort();
+  if (e.key >= '1' && e.key <= '9') { const n = names[+e.key-1]; if (n) { e.preventDefault(); toggle(n); } }
+  else if (e.key.toLowerCase() === 'a') { e.preventDefault(); $('#selAll').click(); }
+});
+
+/* ============================ videos ============================ */
+function renderVideos(){
+  const box = $('#videos'); box.innerHTML = '';
+  let names = onlineNames();
+  if (S.onlySel) names = names.filter(n => selected.has(n));
+  if (S.layout === 'focus' && (!focusName || !names.includes(focusName))) focusName = names.find(n=>selected.has(n)) || names[0] || null;
+  names.forEach(name => {
+    const b = bots.get(name), big = S.layout==='focus' && name===focusName;
+    const c = document.createElement('div');
+    c.className = 'card' + (selected.has(name)?' sel':'') + (big?' big':'') + ((Date.now()-b.lastFrame>3500)?' nosig':'');
+    c.dataset.name = name;
+    c.innerHTML = `<div class="h"><span class="dot" style="background:${b.color}"></span><span>${esc(name)}</span><span class="st"></span>
+        <button class="mini" data-act="focus" title="${esc(t('focusBot'))}">◎</button><button class="mini" data-act="zoom" title="${esc(t('fullscreen'))}">⤢</button></div>
+      <div class="v"><img data-img="${esc(name)}" alt=""><div class="ns">${esc(t('noSignal'))}</div><span class="fps"></span></div>
+      <div class="f"><input type="text" placeholder="${esc(t('perBot'))}"><button class="mini acc">▶</button></div>`;
+    c.querySelector('.h').onclick = e => {
+      const a = e.target.closest('[data-act]');
+      if (!a) return toggle(name);
+      if (a.dataset.act === 'zoom') { zoomName = name; $('#zoomimg').src = b.imgUrl || ''; $('#zoomModal').classList.add('show'); }
+      else setFocus(name);
+    };
+    const inp = c.querySelector('input');
+    const go = () => { if (inp.value.trim()) { sendCmd(inp.value, [name]); inp.value=''; } };
+    c.querySelector('.f button').onclick = go; enterSend(inp, go);
+    if (b.imgUrl) c.querySelector('img').src = b.imgUrl;
+    box.appendChild(c);
+  });
+  updateCards(); updateLayBtns();
+}
+function updateLayBtns(){ $('#layGrid').classList.toggle('on', S.layout==='grid'); $('#layFocus').classList.toggle('on', S.layout==='focus'); $('#onlySel').checked = S.onlySel; }
+$('#layGrid').onclick = () => { S.layout='grid'; saveS(); renderVideos(); };
+$('#layFocus').onclick = () => { S.layout='focus'; saveS(); renderVideos(); };
+$('#onlySel').onchange = e => { S.onlySel = e.target.checked; saveS(); renderVideos(); sendWatch(); };
+$('#zoomModal').onclick = () => { $('#zoomModal').classList.remove('show'); zoomName = null; };
+
+/* ============================ map ============================ */
+function onMap(m){
+  const S_ = m.size, raw = atob(m.rgb);
+  if (!tiles.has(m.dim)) tiles.set(m.dim, new Map());
+  const dimTiles = tiles.get(m.dim);
+  for (let tz=0; tz<S_/16; tz++) for (let tx=0; tx<S_/16; tx++) {
+    const cx = m.ox/16 + tx, cz = m.oz/16 + tz, key = cx+','+cz;
+    let cv = dimTiles.get(key);
+    if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 16; dimTiles.set(key, cv); }
+    const g = cv.getContext('2d'), id = g.getImageData(0,0,16,16);
+    for (let z=0; z<16; z++) for (let x=0; x<16; x++) {
+      const s = ((tz*16+z)*S_ + tx*16+x)*3;
+      const r = raw.charCodeAt(s), gg = raw.charCodeAt(s+1), b = raw.charCodeAt(s+2);
+      if (!(r|gg|b)) continue;
+      const d = (z*16+x)*4; id.data[d]=r; id.data[d+1]=gg; id.data[d+2]=b; id.data[d+3]=255;
+    }
+    g.putImageData(id,0,0);
+  }
+}
+const mapEl = $('#map'), mg = mapEl.getContext('2d');
+const view = { cx:0, cz:0, scale:3, follow:true, followName:null };
+let hover = null, drag = null, downPos = null;
+function followTarget(){
+  if (view.followName) { const b = bots.get(view.followName); if (b && b.online && b.status.x!==undefined) return b.status; }
+  const names = selected.size ? [...selected] : onlineNames();
+  for (const n of names) { const b = bots.get(n); if (b && b.online && b.status.x!==undefined) return b.status; }
+  return null;
+}
+function draw(){
+  const r = mapEl.getBoundingClientRect(), dpr = window.devicePixelRatio||1;
+  if (r.width === 0) { requestAnimationFrame(draw); return; }
+  if (mapEl.width !== Math.round(r.width*dpr) || mapEl.height !== Math.round(r.height*dpr)) { mapEl.width = Math.round(r.width*dpr); mapEl.height = Math.round(r.height*dpr); }
+  mg.setTransform(dpr,0,0,dpr,0,0);
+  mg.fillStyle = '#0a0b0e'; mg.fillRect(0,0,r.width,r.height);
+  const ft = followTarget();
+  if (view.follow && ft) { view.cx = ft.x; view.cz = ft.z; }
+  const dim = ft ? ft.dim : [...tiles.keys()][0];
+  $('#dimlabel').textContent = dim ? ' · ' + shortDim(dim) : '';
+  const W = r.width, H = r.height, sc = view.scale;
+  const X = x => W/2 + (x-view.cx)*sc, Z = z => H/2 + (z-view.cz)*sc;
+  mg.imageSmoothingEnabled = false;
+  const dt = tiles.get(dim);
+  if (dt) dt.forEach((cv,key) => {
+    const [cx,cz] = key.split(',').map(Number), sx = X(cx*16), sz = Z(cz*16), sp = 16*sc;
+    if (sx>W || sz>H || sx+sp<0 || sz+sp<0) return;
+    mg.drawImage(cv, Math.floor(sx), Math.floor(sz), Math.ceil(sp)+1, Math.ceil(sp)+1);
+  });
+  if (sc >= 6) { // chunk grid
+    mg.strokeStyle = '#ffffff14'; mg.lineWidth = 1; mg.beginPath();
+    const x0 = Math.floor((view.cx - W/2/sc)/16)*16, x1 = view.cx + W/2/sc, z0 = Math.floor((view.cz - H/2/sc)/16)*16, z1 = view.cz + H/2/sc;
+    for (let x=x0; x<=x1; x+=16) { mg.moveTo(X(x)+.5,0); mg.lineTo(X(x)+.5,H); }
+    for (let z=z0; z<=z1; z+=16) { mg.moveTo(0,Z(z)+.5); mg.lineTo(W,Z(z)+.5); }
+    mg.stroke();
+  }
+  const botNames = new Set(bots.keys());
+  bots.forEach(b => { const s=b.status; if (!b.online || s.x===undefined || s.dim!==dim) return;
+    (s.players||[]).forEach(p => { if (botNames.has(p.n)) return;
+      mg.fillStyle='#fff'; mg.beginPath(); mg.arc(X(p.x),Z(p.z),3,0,7); mg.fill();
+      if (S.names) { mg.font='11px system-ui'; mg.fillStyle='#fffc'; mg.fillText(p.n, X(p.x)+6, Z(p.z)+4); } }); });
+  if (S.trails) bots.forEach(b => { const s=b.status; if (!b.online || s.dim!==dim || b.trail.length<2) return;
+    mg.strokeStyle = b.color; mg.globalAlpha = .55; mg.lineWidth = 2; mg.beginPath();
+    b.trail.forEach((p,i) => i ? mg.lineTo(X(p[0]),Z(p[1])) : mg.moveTo(X(p[0]),Z(p[1]))); mg.stroke(); mg.globalAlpha = 1; });
+  if (marker && marker.dim === dim) {
+    const mx = X(marker.x), mz = Z(marker.z);
+    mg.strokeStyle = '#ffb454'; mg.lineWidth = 2; mg.beginPath(); mg.arc(mx,mz,8,0,7); mg.moveTo(mx-13,mz); mg.lineTo(mx+13,mz); mg.moveTo(mx,mz-13); mg.lineTo(mx,mz+13); mg.stroke();
+    mg.font='bold 11px system-ui'; mg.fillStyle='#ffb454'; mg.fillText(`${Math.round(marker.x)}, ${Math.round(marker.z)}`, mx+12, mz-10);
+  }
+  bots.forEach((b,name) => { const s=b.status; if (!b.online || s.x===undefined || s.dim!==dim) return;
+    const px=X(s.x), pz=Z(s.z), yaw=(s.yaw||0)*Math.PI/180;
+    mg.strokeStyle=b.color; mg.fillStyle=b.color; mg.lineWidth=2;
+    mg.beginPath(); mg.moveTo(px,pz); mg.lineTo(px - Math.sin(yaw)*16, pz + Math.cos(yaw)*16); mg.stroke();
+    mg.beginPath(); mg.arc(px,pz,5,0,7); mg.fill();
+    if (selected.has(name)) { mg.strokeStyle='#fff'; mg.beginPath(); mg.arc(px,pz,8,0,7); mg.stroke(); }
+    if (S.names) { mg.font='bold 12px system-ui'; mg.fillStyle='#fff'; mg.fillText(name, px+10, pz-8); } });
+  if (hover) $('#coords').textContent = `x ${Math.round(view.cx+(hover.x-W/2)/sc)}  z ${Math.round(view.cz+(hover.y-H/2)/sc)}`;
+  requestAnimationFrame(draw);
+}
+function worldAt(p){ const r = mapEl.getBoundingClientRect(); return { x: view.cx+(p.x-r.width/2)/view.scale, z: view.cz+(p.y-r.height/2)/view.scale }; }
+mapEl.onmousedown = e => { drag = {x:e.clientX,y:e.clientY}; downPos = {x:e.clientX,y:e.clientY}; };
+window.onmouseup = e => {
+  if (drag && downPos && Math.hypot(e.clientX-downPos.x, e.clientY-downPos.y) < 4 && e.target === mapEl && hover) {
+    const w = worldAt(hover), ft = followTarget(); marker = { x:w.x, z:w.z, dim: ft ? ft.dim : [...tiles.keys()][0] };
+  }
+  drag = null;
+};
+window.onmousemove = e => {
+  const r = mapEl.getBoundingClientRect(); hover = {x:e.clientX-r.left, y:e.clientY-r.top};
+  if (drag) { const dx = e.clientX-drag.x, dy = e.clientY-drag.y; if (Math.hypot(e.clientX-downPos.x, e.clientY-downPos.y) > 4) { view.follow = false; view.cx -= dx/view.scale; view.cz -= dy/view.scale; } drag = {x:e.clientX,y:e.clientY}; }
+};
+mapEl.oncontextmenu = e => { e.preventDefault(); marker = null; };
+mapEl.onwheel = e => { e.preventDefault(); view.scale = Math.min(16, Math.max(.5, view.scale*(e.deltaY<0?1.15:1/1.15))); };
+$('#zin').onclick = () => view.scale = Math.min(16, view.scale*1.3);
+$('#zout').onclick = () => view.scale = Math.max(.5, view.scale/1.3);
+$('#follow').onclick = () => { view.follow = true; };
+$('#clearMarker').onclick = () => { marker = null; };
+$('#optTrails').onchange = e => { S.trails = e.target.checked; saveS(); };
+$('#optNames').onchange = e => { S.names = e.target.checked; saveS(); };
+
+/* ============================ settings / toasts ============================ */
+function toast(msg, kind){
+  const d = document.createElement('div'); d.className = 'toast ' + (kind||''); d.textContent = msg;
+  $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3500);
+}
+function setLang(l){ S.lang = l; saveS(); applyI18n(); }
+$('#lang').onchange = e => setLang(e.target.value);
+$('#btnSettings').onclick = () => { $('#setPresets').value = S.presets.join('\n'); $('#setLang').value = S.lang; $('#setModal').classList.add('show'); };
+$('#setClose').onclick = () => $('#setModal').classList.remove('show');
+$('#setModal').onclick = e => { if (e.target.id === 'setModal') $('#setModal').classList.remove('show'); };
+$('#setLang').onchange = e => setLang(e.target.value);
+$('#setSave').onclick = () => { S.presets = $('#setPresets').value.split('\n').map(s=>s.trim()).filter(Boolean); saveS(); renderPresets(); toast(t('saved'),'ok'); };
+$('#setReset').onclick = () => { S.presets = DEF_PRESETS.slice(); saveS(); $('#setPresets').value = S.presets.join('\n'); renderPresets(); };
+$('#setToken').onclick = () => { askToken(); if (ws) ws.close(); };
+
+/* ============================ init ============================ */
+$('#optTrails').checked = S.trails; $('#optNames').checked = S.names; $('#stagger').value = S.stagger;
+applyI18n(); connect(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
